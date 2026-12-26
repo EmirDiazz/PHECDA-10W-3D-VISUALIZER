@@ -1,0 +1,41 @@
+# Solo se publican estos archivos. Todo lo nuevo queda local hasta revisarlo.
+# Esto excluye acceso-red.txt, proyectos/, respaldos/, ajustes, notas y exportaciones.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+
+!/index.html
+!/taller.css
+!/editor.js
+!/escena.js
+!/medidas.js
+!/trazos.js
+!/vectores.js
+!/operador.html
+!/operador.js
+!/red.js
+
+!/almacen.mjs
+!/control.mjs
+!/doble.mjs
+!/practica.mjs
+!/puesto.mjs
+!/qr.mjs
+!/red.mjs
+!/taller.mjs
+!/trayecto.mjs
+
+!/Detener Phecda.cmd
+!/Iniciar Phecda.cmd
+!/Iniciar con Windows.cmd
+!/Practicar sin maquina.cmd
+!/detener.ps1
+!/inicio-automatico.ps1
+
+!/pruebas.test.cjs
+!/control.test.mjs
+!/mejoras.test.mjs
+!/taller.test.mjs
+!/vectores.test.mjs
+!/pruebas-adaptador.mjs

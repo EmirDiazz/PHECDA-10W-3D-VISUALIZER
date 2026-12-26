@@ -1,0 +1,164 @@
+<dialog id="station" aria-labelledby="stationTitle">
+  <div class="stationTop">
+    <div class="heading"><h1 id="stationTitle">Phecda</h1><button id="exitStation" autofocus>Cerrar</button></div>
+    <div id="stopBar" hidden><button class="danger" id="hold">Parar</button><span>Ante peligro, usá el interruptor de la máquina. Esta parada viaja por wifi y no corta la alimentación.</span></div>
+    <div class="sections" id="stationTabs" role="group" aria-label="Control de la Phecda"><button data-pane="jobPane" aria-pressed="true">Grabar</button><button data-pane="jogPane" aria-pressed="false">Mover</button><button data-pane="laserPane" aria-pressed="false">Láser manual</button><button data-pane="machinePane" aria-pressed="false">Máquina</button></div>
+  </div>
+  <div class="stationBody">
+    <p id="stationMsg" role="status"></p>
+    <div id="originFixBar" hidden><p>Si la máquina ya está ubicada justo donde querés empezar, fijá este punto como origen (X 0, Y 0) para quitar la alerta.</p><button type="button" id="fixOriginNow" class="primary">Fijar aquí como origen (0, 0)</button></div>
+    <div id="laserLive" hidden><button type="button" id="laserStop" class="danger">Apagar el láser ahora</button><p id="laserCountdown"></p></div>
+
+    <section id="recover" hidden>
+      <h2>Volver a habilitar</h2>
+      <p>La máquina puede tener órdenes en la memoria. Reiniciarla las borra.</p>
+      <ol><li>Apagá la Phecda con su interruptor y esperá unos segundos.</li><li>Revisá la pieza, el cabezal y los cables.</li><li>Encendela y esperá a que la PC vuelva a su wifi.</li></ol>
+      <label class="check"><input type="checkbox" id="didRestart">Apagué y volví a encender la Phecda.</label>
+      <label class="check"><input type="checkbox" id="didCheck">Revisé la pieza y el cabezal, y no hay nada trabado.</label>
+      <div class="row"><button id="fakeRestart" hidden>Simular el reinicio</button><button class="primary" id="reactivate" disabled>Habilitar otra vez</button></div>
+    </section>
+
+    <div id="where"><dl><div><dt>X</dt><dd id="posX">–</dd></div><div><dt>Y</dt><dd id="posY">–</dd></div><div><dt>Z</dt><dd id="posZ">–</dd></div></dl><button type="button" id="setOriginBtn">Fijar 0,0 aquí</button><button id="refreshMachine">Actualizar</button></div>
+
+    <section id="jobPane">
+      <ol id="jobSteps" aria-label="Etapas"><li data-step="choose">Elegir la prueba</li><li data-step="test">Probar sin láser</li><li data-step="engrave">Grabar</li></ol>
+      <section id="keepValues" hidden>
+        <h2>¿Quedó bien?</h2><p id="keepInfo"></p>
+        <label>Guardar estos valores como<input id="keepName" type="text" maxlength="60" autocomplete="off" placeholder="Por ejemplo, Termo negro mate"></label>
+        <div class="row"><button id="keepNo">No guardar</button><button id="keepYes" class="primary">Guardar</button></div>
+      </section>
+      <section id="chooseTest">
+        <p>El recorrido empieza donde está el cabezal ahora. Ubicalo antes desde Mover.</p>
+        <fieldset id="trials"><legend>¿Qué querés probar?</legend>
+          <label><input type="radio" name="trial" value="vacio"><span><strong>Mesa vacía</strong>Cuadrado de 10 × 10 mm, sin pieza ni rodillo. Sirve para ver si los ejes responden.</span></label>
+          <label><input type="radio" name="trial" value="area"><span><strong>Toda el área de la mesa</strong>Recorre los 400 × 400 mm, sin pieza ni rodillo. Sirve para ver que nada estorbe.</span></label>
+          <label><input type="radio" name="trial" value="marco"><span><strong>Contorno del diseño</strong>Recorre el borde del marco. Sirve para comprobar la ubicación.</span></label>
+          <label><input type="radio" name="trial" value="cuerpo"><span><strong>Todo el termo</strong>De boca a base y todo el giro posible. Sirve para comprobar que la manija y el cabezal pasan libres.</span></label>
+          <label><input type="radio" name="trial" value="barrido" checked><span><strong>Recorrido completo</strong>Todas las filas o líneas, con el láser apagado. Al terminar se habilita el grabado.</span></label>
+        </fieldset>
+        <div id="areaSetup" hidden>
+          <p class="warning">La máquina no tiene fines de carrera: cree que X 0, Y 0 es donde estaba el cabezal al encenderla. Si no era la esquina, va a golpear contra el tope.</p>
+          <div class="fields"><label>Margen con los bordes (mm)<input id="areaMargin" type="number" min="0" max="50" step="1" value="10" required></label><label class="check"><input id="areaFill" type="checkbox">Pasar también por el medio, cada 50 mm</label></div>
+          <p id="areaInfo"></p>
+        </div>
+        <div id="rollerSetup">
+          <div id="blockers" hidden><h2>Antes de seguir</h2><ul id="blockerList"></ul></div>
+          <p class="warning" id="mountNotice" hidden></p>
+          <p id="placement"></p>
+          <div class="fields">
+            <label>Avance de la superficie por cada 10 mm de Y (mm)<input id="calibration" type="number" step="0.001" min="1" max="100" required autocomplete="off" placeholder="Sin medir"></label>
+          </div>
+          <button id="lastCalibration" hidden></button>
+          <details><summary>Cómo medir el avance</summary><ol><li>Con el termo sobre los rodillos, hacé una marca con lápiz justo debajo del cabezal.</li><li>En Mover, elegí un paso de 10 mm y tocá Y +.</li><li>Medí con cinta, sobre la curva, cuánto se corrió la marca. Ese número va acá.</li><li>Repetilo con el mismo termo hasta que dé siempre igual.</li></ol></details>
+        </div>
+        <div id="speedField" class="fields"><label>Velocidad de la prueba<select id="testSpeed"><option value="600">600 mm/min</option><option value="1200">1200 mm/min</option><option value="2400">2400 mm/min</option></select></label></div>
+        <div id="rowField"><p id="cutInfo" class="warning" hidden></p><label class="check"><input id="someRows" type="checkbox"><span id="someRowsText">Hacer solo algunas filas</span></label>
+          <div id="rowRange" class="fields" hidden><label>Desde<input id="rowFrom" type="number" min="1" step="1" value="1" required></label><label>Hasta<input id="rowTo" type="number" min="1" step="1" value="1" required></label></div></div>
+        <button class="primary wide" id="prepareTest" disabled>Revisar la prueba</button>
+      </section>
+      <section id="reviewJob" hidden>
+        <h2 id="reviewName"></h2><p id="powerSummary"></p><p id="travelSummary"></p>
+        <canvas id="proofImage" hidden aria-label="Vista plana del dibujo, con las zonas excluidas en blanco"></canvas>
+        <p id="partSummary"></p>
+        <p id="phoneWarning" class="warning" hidden>Vas a iniciar desde un equipo de la red. Si se bloquea la pantalla, cambiás de aplicación o se corta la wifi, el trabajo se detiene. Para trabajos largos, iniciá desde la PC del taller.</p>
+        <fieldset id="safetyList"><legend>Mirá la máquina y confirmá</legend>
+          <label><input type="checkbox" name="present">Estoy junto a la Phecda, con acceso al corte de alimentación.</label>
+          <label><input type="checkbox" name="exclusive">Cerré otros controles y nadie más está operando la máquina.</label>
+          <label><input type="checkbox" name="clear">Verifiqué origen, ejes, límites, cables y espacio para todo el recorrido.</label>
+          <label><input type="checkbox" name="mount"><span id="mountCheck"></span></label>
+          <label id="bandCheck" hidden><input type="checkbox" name="band">Comprobé que la abrazadera no toca los rodillos ni el cabezal, no cruza el diseño y el termo gira sin inclinarse.</label>
+          <label id="profileCheck" hidden><input type="checkbox" name="profile"><span id="profileText"></span></label>
+          <label><input type="checkbox" name="protection">El área está despejada, con cubierta y protección ocular adecuadas.</label>
+          <div id="laserChecks" hidden>
+            <label><input type="checkbox" name="material">El material es apto. Validé la velocidad, la potencia y las pasadas.</label>
+            <label><input type="checkbox" name="focus">Revisé el foco, la sujeción y el resultado de la prueba sin mover la pieza.</label>
+            <label><input type="checkbox" name="extraction">La extracción y ventilación están activas.</label>
+            <label><input type="checkbox" name="fire">Hay medios contra incendios y voy a supervisar hasta el final.</label>
+          </div>
+        </fieldset>
+        <label id="phraseLabel">Escribí <strong id="challenge"></strong> para confirmar<input id="answer" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15"></label>
+        <div class="row"><button id="cancelReview">Volver</button><button class="primary" id="begin" disabled>Iniciar prueba sin láser</button></div>
+      </section>
+      <section id="monitor" hidden>
+        <h2 id="runningName"></h2><progress id="meter" value="0" max="1" aria-label="Avance del trabajo"></progress><p id="received"></p>
+        <dl class="links"><div id="rowLine"><dt id="rowLabel">Fila</dt><dd id="rowNow"></dd></div><div><dt>Tiempo transcurrido</dt><dd id="timeGone"></dd></div><div><dt>Falta, aproximado</dt><dd id="timeLeft"></dd></div></dl>
+        <p id="pauseInfo" class="warning" hidden></p>
+        <div class="row"><button id="pauseJob">Pausar al terminar la fila</button><button id="resumeJob" class="primary" hidden>Seguir</button></div>
+        <p id="stayHere">Dejá esta pestaña abierta y a la vista. Si se cierra, se oculta o pierde la red, el trabajo se detiene.</p>
+      </section>
+      <section id="afterTest" hidden>
+        <p>Si la prueba pasó por donde querías, no muevas la pieza. Elegí valores que ya hayas probado en ese material.</p>
+        <label id="presetField" hidden>Valores guardados<select id="preset"></select></label>
+        <p id="tableInfo" hidden></p>
+        <div class="fields" id="powerFields"><label>Potencia (%)<input id="realPower" type="number" min="1" max="100" step="1" required autocomplete="off"></label>
+        <label>Avance de Y (mm/min)<input id="realFeed" type="number" min="100" max="10000" step="1" required autocomplete="off"></label>
+        <label id="minField" class="span" hidden>Potencia del gris más claro (%)<input id="realMin" type="number" min="1" max="100" step="1" value="10" required autocomplete="off"></label></div>
+        <label class="check"><input id="restOn" type="checkbox">Descansar cada tanto para enfriar el láser</label>
+        <div class="fields" id="restFields" hidden><label>Trabajar (minutos)<input id="restEvery" type="number" min="1" max="60" step="1" value="10" required></label><label>Descansar (minutos)<input id="restFor" type="number" min="1" max="30" step="1" value="2" required></label></div>
+        <p>Tenés 5 minutos para iniciar este mismo diseño. Si lo cambiás o movés el cabezal, repetí la prueba.</p>
+        <div class="row"><button id="repeatTest">Otra prueba</button><button class="primary" id="reviewLaser">Revisar el grabado</button></div>
+      </section>
+    </section>
+
+    <section id="jogPane" hidden>
+      <p>Mueve la máquina real, con el láser apagado. Hacelo solo si la tenés a la vista. Donde quede el cabezal va a empezar el recorrido.</p>
+      <fieldset id="manualStep"><legend>Paso (mm)</legend><label><input type="radio" name="paso" value="0.1">0,1</label><label><input type="radio" name="paso" value="1" checked>1</label><label><input type="radio" name="paso" value="5">5</label><label><input type="radio" name="paso" value="10">10</label><label><input type="radio" name="paso" value="50">50</label></fieldset>
+      <div class="jogGrid" role="group" aria-label="Mover el cabezal">
+        <button type="button" data-diagonal="-1,1" id="jogA" aria-label="X menos, Y más">↖</button><button type="button" data-diagonal="1,1" id="jogB" aria-label="X más, Y más">↗</button><button type="button" data-diagonal="-1,-1" id="jogC" aria-label="X menos, Y menos">↙</button><button type="button" data-diagonal="1,-1" id="jogD" aria-label="X más, Y menos">↘</button>
+        <button type="button" id="jogYplus">Y +</button><button type="button" id="jogXminus">X −</button><button type="button" id="jogXplus">X +</button><button type="button" id="jogYminus">Y −</button>
+        <button type="button" id="jogZplus">Z +</button><button type="button" id="jogZminus">Z −</button>
+      </div>
+      <label>Velocidad (mm/min)<input id="manualFeed" type="number" min="100" max="10000" step="1" value="600" required autocomplete="off"></label>
+      <h2>Punto guardado</h2>
+      <p id="markInfo">Guardá la posición del cabezal para volver después, por ejemplo la esquina del marco.</p>
+      <div class="row"><button type="button" id="markPoint">Guardar este punto</button><button type="button" id="goPoint" disabled>Volver al punto guardado</button></div>
+      <div id="workAreaCard">
+        <h2>Programar área de trabajo</h2>
+        <p>Mové el cabezal (desde acá o desde la pantalla de la máquina) a cada límite seguro y capturá la coordenada. El mapa te muestra dónde es seguro y dónde chocaría.</p>
+        <div class="captureGrid">
+          <button type="button" id="capX0">Inicio X (boca)</button>
+          <button type="button" id="capX1">Tope X (base)</button>
+          <button type="button" id="capY0">Inicio Y (libre)</button>
+          <button type="button" id="capY1">Tope Y (antes choque)</button>
+        </div>
+        <p id="workAreaInfo" role="status"></p>
+        <div class="row"><button type="button" id="applyWorkArea" class="primary" disabled>Aplicar esta área al diseño</button><button type="button" id="clearWorkArea">Borrar límites</button></div>
+      </div>
+      <h2>Ir a un punto</h2>
+      <p>Tocá el mapa para elegir el destino, o escribilo. El cabezal se mueve recién con «Mover al punto».</p>
+      <canvas id="areaMap" width="400" height="400" aria-hidden="true"></canvas>
+      <div class="row" id="corners" role="group" aria-label="Elegir una esquina o el centro"><button type="button" data-corner="0,0">Esquina 0,0</button><button type="button" data-corner="1,0">Fin de X</button><button type="button" data-corner="1,1">Opuesta</button><button type="button" data-corner="0,1">Fin de Y</button><button type="button" data-corner="0.5,0.5">Centro</button></div>
+      <div class="fields three"><label>X<input id="manualX" type="number" min="0" max="400" step="0.01" autocomplete="off" required></label><label>Y<input id="manualY" type="number" min="0" max="400" step="0.01" autocomplete="off" required></label><label>Z<input id="manualZ" type="number" min="0" max="50" step="0.01" autocomplete="off"></label></div>
+      <div class="row"><button type="button" id="goHomeWork">Volver a X 0, Y 0</button><button type="button" id="moveTo" class="primary">Mover al punto</button></div>
+    </section>
+
+    <section id="laserPane" hidden>
+      <p><strong>Enciende el láser de verdad.</strong> Usalo solo con la máquina a la vista, material apto, extracción y protección ocular. Se apaga solo a los 15 segundos, o antes si cerrás esta ventana.</p>
+      <div class="laserRow" role="group" aria-label="Potencia del láser"><button type="button" data-laser="5">5 %</button><button type="button" data-laser="25">25 %</button><button type="button" data-laser="50">50 %</button><button type="button" data-laser="100">100 %</button></div>
+      <div id="laserConfirm" hidden>
+        <p id="laserWarning" class="warning"></p>
+        <label class="check"><input type="checkbox" id="laserPresent">Estoy frente a la Phecda y la veo.</label>
+        <label>Escribí <strong id="laserChallenge"></strong> para encenderlo<input id="laserAnswer" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15"></label>
+        <div class="row"><button type="button" id="laserCancel">Cancelar</button><button type="button" id="laserStart" class="danger" disabled>Encender el láser</button></div>
+      </div>
+      <button type="button" id="laserOff" class="wide">Enviar apagado (M5)</button>
+    </section>
+
+    <section id="machinePane" hidden>
+      <p id="telemetry"></p>
+      <h2>Alarma y origen</h2>
+      <p id="homeInfo"></p>
+      <div class="row"><button type="button" id="unlockMachine">Desbloquear alarma ($X)</button><button type="button" id="hardHome" disabled>Retorno a origen ($H)</button></div>
+      <h2>Ajustes de GRBL</h2>
+      <p>Solo lectura. Desde acá no se cambia ninguno.</p>
+      <button type="button" id="readSettings">Leer ajustes</button>
+      <dl id="settingsOut" class="links" hidden></dl>
+      <h2>Aviso al terminar</h2>
+      <label class="check"><input id="soundOn" type="checkbox">Hacer sonar este equipo cuando el trabajo termina o se corta</label>
+      <h2>Registro</h2>
+      <p>Lo último que se envió a la Phecda y lo que contestó. Sirve para saber qué pasó si algo falla.</p>
+      <div class="row"><button type="button" id="readLog">Ver el registro</button><button type="button" id="saveLog" hidden>Descargar</button></div>
+      <pre id="logOut" tabindex="0" aria-label="Registro de órdenes" hidden></pre>
+    </section>
+  </div>
+</dialog>

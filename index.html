@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phecda 3D · Taller de termos</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="taller.css">
+<script defer src="medidas.js"></script>
+<script defer src="trazos.js"></script>
+<script defer src="vectores.js"></script>
+<script defer src="escena.js"></script>
+<script defer src="editor.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<h1>Phecda <b>3D</b></h1><span id="link" hidden></span><button id="about" aria-haspopup="dialog">Ayuda</button>
+<nav aria-label="Proyecto"><button id="library" aria-haspopup="dialog">Proyectos</button><button id="export" aria-haspopup="dialog">Exportar</button><button id="share" aria-haspopup="dialog" hidden>Conexión</button><button id="physical" aria-haspopup="dialog">Grabar</button></nav></div></header>
+
+<dialog id="projects" aria-labelledby="projectsTitle" closedby="any">
+<div class="heading"><h1 id="projectsTitle">Proyectos</h1><form method="dialog"><button>Cerrar</button></form></div>
+<h2>Este diseño</h2>
+<label for="projectName">Nombre</label><input id="projectName" type="text" maxlength="60" autocomplete="off" placeholder="Por ejemplo, Termo de viaje">
+<p id="projectMsg" role="status" tabindex="-1"></p>
+<ul id="projectChanges" aria-label="Cambios de medidas y recorrido"></ul>
+<div class="row"><button class="primary" id="saveShared" hidden>Guardar en la PC</button><button id="save">Descargar archivo</button><button id="fresh">Empezar de cero</button></div>
+<p id="autosaveInfo">El diseño en curso se guarda solo en este navegador.</p>
+<h2>Abrir</h2>
+<div id="shared" hidden>
+<search><label for="projectFilter">Buscar por nombre en la PC</label><input id="projectFilter" type="search" maxlength="60"></search>
+<details id="recovery"><summary>Recuperar borrados y versiones anteriores</summary>
+<p>Se conserva la última versión reemplazada de cada proyecto. Si el nombre ya existe, recuperás una copia sin cambiar el diseño abierto.</p>
+<p id="copyState" role="status"></p><ul class="projectList" id="copyList"></ul>
+</details>
+<ul class="projectList" id="sharedList"></ul><p id="sharedState" role="status"></p><button id="sharedRetry" hidden>Volver a cargar la lista</button></div>
+<button id="open">Abrir un archivo</button><input hidden type="file" id="project" accept=".json" aria-label="Archivo de proyecto">
+</dialog>
+
+<dialog id="downloads" aria-labelledby="exportTitle" closedby="any">
+<div class="heading"><h1 id="exportTitle">Exportar</h1><form method="dialog"><button>Cerrar</button></form></div>
+<h2>Diseño para otro programa</h2><p id="exportInfo"></p><p>Negro sobre fondo transparente, a 8 píxeles por mm. No incluye las zonas excluidas.</p>
+<button class="primary" id="png" autofocus>Descargar PNG</button><p id="noInk" class="warning" hidden>Las exclusiones cubren todo el diseño.</p>
+<div id="gcodeBox" hidden><h2>G-code para LaserGRBL</h2><p>El mismo recorrido que hace el taller, para abrirlo en LaserGRBL u otro programa. Ahí no corren las comprobaciones de este taller.</p>
+<div class="fields"><label class="span">Avance de la superficie por cada 10 mm de Y (mm)<input id="gcodeScale" type="number" min="1" max="100" step="0.001" autocomplete="off" required></label>
+<label class="fixedByTable">Potencia (%)<input id="gcodePower" type="number" min="1" max="100" step="1" autocomplete="off" required></label><label class="fixedByTable">Avance de Y (mm/min)<input id="gcodeFeed" type="number" min="100" max="10000" step="1" autocomplete="off" required></label></div>
+<p id="gcodeMsg" role="status"></p><button id="gcode">Descargar G-code</button></div>
+<h2>Ficha del trabajo</h2><p>Medidas, montaje y parámetros de la simulación en un archivo de texto.</p><button id="summary">Descargar ficha</button>
+</dialog>
+
+<dialog id="connect" aria-labelledby="connectTitle" closedby="any">
+<div class="heading"><h1 id="connectTitle">Conexión</h1><form method="dialog"><button autofocus>Cerrar</button></form></div>
+<dl class="links"><div><dt>Este equipo y la PC del taller</dt><dd id="linkPc"></dd></div><div><dt>La PC del taller y la Phecda</dt><dd id="linkLaser"></dd></div></dl>
+<h2>Usarlo desde otro equipo</h2>
+<p id="shareInfo"></p>
+<div id="shareQr" hidden></div>
+<dl class="links" id="shareData" hidden><div><dt>Dirección</dt><dd id="shareUrl"></dd></div><div id="shareCodeRow"><dt>Código de acceso</dt><dd id="shareCode"></dd></div></dl>
+<p id="shareNote"></p>
+</dialog>
+
+<dialog id="access" aria-labelledby="accessTitle">
+<form id="accessForm"><div class="heading"><h1 id="accessTitle">Código de acceso</h1><button type="button" id="accessCancel">Cancelar</button></div>
+<p id="accessMsg" role="status"></p>
+<label for="accessCode">Código que muestra la PC del taller, en «Conexión»</label><input id="accessCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required autofocus>
+<label class="check"><input id="accessKeep" type="checkbox">Recordarlo en este equipo</label>
+<button class="primary">Entrar</button></form>
+</dialog>
+
+<dialog id="help" aria-labelledby="helpTitle" closedby="any">
+<div class="heading"><h1 id="helpTitle">Ayuda</h1><form method="dialog"><button autofocus>Cerrar</button></form></div>
+<h2>Del termo al grabado</h2>
+<ol><li>Medí el termo sin la tapa y cargá las medidas en Pieza.</li><li>Escribí el texto o elegí la imagen en Diseño. En la vista Plano podés arrastrarlo.</li><li>Cargá los rodillos y las alturas en Montaje.</li><li>Simulá el recorrido para ver el orden de las filas.</li><li>Con el botón Grabar, probá el recorrido sin láser y después grabá.</li></ol>
+<button class="primary" id="startTour">Mostrarme cada parte</button>
+<h2>Si algo no anda</h2>
+<details><summary>El botón Grabar no conecta con la máquina</summary><p>La PC del taller tiene que estar encendida, con la ventana «Taller en red» abierta y conectada a la red wifi de tu Phecda. El cable de red puede seguir conectado al router al mismo tiempo.</p></details>
+<details><summary>El celular no abre la página</summary><p>Conectalo a la wifi de la casa, no a la de la Phecda ni a la de invitados. Escaneá el QR de «Conexión» en la PC. Si la PC abre la página y el celular no, revisá que el firewall de Windows permita Node.js.</p></details>
+<details><summary>La manija choca</summary><p>El taller calcula cuánto puede girar el termo antes de que la manija toque un rodillo, la mesa, el cabezal o la viga. En el Plano, lo rayado en rojo no se puede grabar con ese montaje. Con «Acomodar el diseño» se corre a un lugar libre. Para ganar giro, usá rodillos más altos o grabá al costado de la manija, no enfrente.</p></details>
+<details><summary>¿Por filas o siguiendo líneas?</summary><p>Por filas rellena letras, logos y fotos. Siguiendo las líneas graba solo el borde y suele tardar mucho menos. Por el centro del trazo hace letras de una sola línea. Los SVG de líneas y los archivos G-code se siguen tal como fueron dibujados.</p></details>
+<details><summary>No sé qué potencia usar</summary><p>En Diseño elegí «Prueba de potencia y velocidad» y grabala en un material igual. Mirá qué cuadro quedó mejor y guardá esos valores en Grabar para la próxima.</p></details>
+<details><summary>El trabajo se cortó solo</summary><p>El láser se detiene si la pestaña que inició el trabajo se cierra, se oculta o pierde la red. En un celular pasa cuando se bloquea la pantalla. Para trabajos largos, iniciá desde la PC.</p></details>
+<details><summary>Dice que el puesto está bloqueado</summary><p>Después de una parada pueden quedar órdenes en la memoria de la máquina. Apagá la Phecda, volvé a encenderla y seguí los pasos que aparecen en Grabar.</p></details>
+<h2>Sobre esta Phecda</h2><p>ELEGOO Phecda de 10 W. Exterior nominal: 673 × 660 × 190 mm. Área útil: 400 × 400 mm. El montaje 3D es ilustrativo y no detecta todos los choques.</p>
+<p id="network"></p>
+</dialog>
+
+<main>
+<section class="work" aria-label="Vista de trabajo" id="workspace">
+<div class="toolbar"><div class="group" aria-label="Vista previa" role="group"><button data-view="piece" aria-pressed="true">Termo</button><button data-view="machine" aria-pressed="false">Máquina</button><button data-view="plan" aria-pressed="false">Plano</button></div>
+<div class="row"><label class="check"><input id="dims" type="checkbox" checked>Cotas</label><button id="fit">Encuadrar</button><button id="expand" aria-pressed="false">Ampliar</button><button class="mobile" id="edit">Ajustes</button></div></div>
+<div class="toolbar" id="angles" hidden><label>Vista <select id="angle"><option value="iso">Isométrica</option><option value="front">Frente</option><option value="top">Cenital</option><option value="side">Lateral</option><option value="detail">Rodillo</option><option value="cut">Corte</option><option disabled value="free">Libre</option></select></label><label class="check"><input id="grid" type="checkbox" checked>Grilla de 50 mm</label></div>
+<div class="stage"><canvas id="scene" tabindex="0" width="960" height="540" aria-label="Modelo del termo. Usá las flechas para girar y más o menos para acercar.">Vista de la pieza y del montaje</canvas>
+<div id="zoomControls"><button id="plus" aria-label="Acercar">+</button><span id="zoomValue">100 %</span><button id="minus" aria-label="Alejar">−</button></div>
+<div id="issue" hidden><h2>Vista en pausa</h2><p id="reason"></p><button id="fix">Revisar ajustes</button></div>
+<div class="stageNote" id="note">Preparando la vista…</div></div>
+<div id="clash" hidden><div><strong id="clashTitle"></strong><p id="clashText"></p></div><div class="row"><button id="clashFix" class="primary">Acomodar el diseño</button><button id="clashShow">Ver el choque</button></div></div>
+<div class="readings"><span>Circunferencia <strong id="circ"></strong></span><span>Marco del diseño <strong id="size"></strong></span><span>Margen inferior <strong id="margin"></strong></span></div>
+<div class="simulation" id="simulation">
+<div class="transport"><button class="primary" id="play">Simular recorrido</button><button id="reset">Reiniciar</button><div class="timeline"><label for="progress">Avance</label><input type="range" id="progress" min="0" max="100000" value="0"><output id="percent" aria-live="off">0 %</output></div></div>
+<div class="row route"><label>Velocidad <select id="speed"><option value="0.1">0,1×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select></label><div class="steps"><button id="prevRow" aria-label="Anterior">− Fila</button><button id="nextRow" aria-label="Siguiente">+ Fila</button></div><div class="progressText"><span id="passInfo"></span><span id="position"></span></div></div>
+</div><div id="info" role="status"></div>
+</section>
+<section class="settings" aria-label="Configuración del proyecto">
+<div class="inspector"><div class="heading"><h2>Ajustes</h2><div class="history"><button id="undo" disabled>Deshacer</button><button id="redo" disabled>Rehacer</button><button id="toView" class="mobile">Ver modelo</button></div></div>
+<div class="sections" id="steps" role="group" aria-label="Pasos"><button data-section="pieceSettings" aria-controls="pieceSettings" aria-pressed="true">1. Pieza<small id="sumPiece"></small></button><button data-section="artSettings" aria-controls="artSettings" aria-pressed="false">2. Diseño<small id="sumArt"></small></button><button data-section="rigSettings" aria-controls="rigSettings" aria-pressed="false">3. Montaje<small id="sumRig"></small></button><button data-section="pathSettings" aria-controls="pathSettings" aria-pressed="false">4. Recorrido<small id="sumPath"></small></button></div></div>
+<div id="controls">
+<section id="pieceSettings"><h3>Medidas del termo</h3><div class="fields">
+<p class="span">Los valores iniciales son de ejemplo. Medí con calibre, sin la tapa.</p>
+<label>Ø boca (mm)<input id="dia" type="number" min="25" max="160" step="0.1" value="73" required></label>
+<label>Ø base (mm)<input id="base" type="number" min="25" max="160" step="0.1" value="73" required></label>
+<label>Alto del cuerpo (mm)<input id="height" type="number" min="40" max="450" step="0.1" value="205" required></label>
+<label>Alto de tapa (mm)<input id="lid" type="number" min="0" max="100" step="0.1" value="20" required></label>
+<label class="check span"><input id="step" type="checkbox">Es parejo arriba y se angosta cerca de la base</label>
+<div id="stepBox" class="span fields" hidden><label>Parejo hasta, desde la boca (mm)<input id="straight" type="number" min="20" max="400" step="0.1" value="150" required></label><label>Angosto desde, desde la boca (mm)<input id="narrow" type="number" min="20" max="400" step="0.1" value="185" required></label><p class="span">La parte pareja apoya en los rodillos. Si el diseño llega a la parte angosta, revisá el foco. En Ø base va el diámetro de la parte angosta.</p></div>
+<label class="swatch">Cuerpo<input id="bodyColor" type="color" value="#23645e"></label><label class="swatch">Marca<input id="ink" type="color" value="#f6ebd3"></label>
+</div>
+<h3>Manija y superficie</h3><div class="fields">
+<label class="check span"><input type="checkbox" id="handle">Tiene manija</label>
+<div id="grip" class="fields span" hidden>
+<label class="check span"><input type="checkbox" id="band">Va sujeta con una abrazadera alrededor del termo</label>
+<label>Desde la boca (mm)<input id="handleTop" type="number" min="0" max="400" step="0.1" value="35" required></label>
+<label>Alto exterior (mm)<input id="handleHeight" type="number" min="5" max="400" step="0.1" value="110" required></label>
+<label>Ángulo (°)<input id="handleAngle" type="number" min="-180" max="180" step="0.1" value="90" required></label>
+<label>Saliente (mm)<input id="handleOut" type="number" min="2" max="120" step="0.1" value="42" required></label>
+<label>Ancho (mm)<input id="handleWidth" type="number" min="1" max="80" step="0.1" value="18" required></label>
+<label>Espesor (mm)<input id="handleThick" type="number" min="1" max="40" step="0.1" value="10" required></label>
+<label class="span">Aire que tiene que quedar alrededor de la manija (mm)<input id="handleGap" type="number" min="1" max="30" step="0.5" value="5" required></label>
+<label class="swatch span">Color de manija<input id="handleColor" type="color" value="#1e4740"></label><button class="span" id="placeHandle">Ubicar manija en el plano</button></div>
+<p class="span">Agregá las partes hundidas, las salientes o los sectores que no querés grabar.</p>
+<div class="span row zones"><button data-add="dip">+ Depresión</button><button data-add="rise">+ Elevación</button><button data-add="avoid">+ No grabar</button></div>
+<div id="zoneList" class="span"></div>
+<label class="span">Margen sin grabar alrededor (mm)<input id="safety" type="number" min="0" max="25" step="0.1" value="2" required></label>
+<p class="span">0° es el frente. Para una banda completa usá 360°. Las zonas y la manija se descuentan del diseño, no del giro mecánico.</p>
+<button class="span" id="seeZones">Ver zonas en el plano</button>
+</div>
+<details class="reference"><summary>Foto de referencia</summary><div class="fields"><label class="span file">Imagen del termo<input type="file" id="ref" accept="image/*"></label>
+<img class="span" id="photo" hidden width="320" height="210" alt="Foto de referencia, sin medición automática"><button id="removeRef" hidden>Quitar foto</button></div></details>
+</section>
+<section id="artSettings" hidden>
+<div class="subtabs" id="artTabs" role="tablist" aria-label="Edición del diseño">
+<button type="button" role="tab" data-arttab="tabContent" aria-selected="true">Contenido</button>
+<button type="button" role="tab" data-arttab="tabStyle" aria-selected="false">Estilo</button>
+<button type="button" role="tab" data-arttab="tabTransform" aria-selected="false">Transformar</button>
+<button type="button" role="tab" data-arttab="tabPosition" aria-selected="false">Posición</button>
+</div>
+<div id="tabContent" class="artTab">
+<h3>Qué grabar</h3><div class="fields">
+<label class="span">Contenido<select id="kind"><option value="text">Texto</option><option value="image">Imagen</option><option value="shape">Forma</option><option value="both">Imagen y texto</option><option value="gcode">Archivo G-code</option><option value="table">Prueba de potencia y velocidad</option></select></label>
+<div id="gcodeFile" class="span fields" hidden><label class="span file">Archivo G-code<input id="nc" type="file" accept=".nc,.gcode,.gc,.ngc,.tap,.cnc,.txt"></label><p id="ncInfo" class="span"></p><button id="ncSize" class="span">Usar el tamaño del archivo</button></div>
+<div id="words" class="span fields"><label class="span">Texto (hasta 5 renglones)<textarea id="text" maxlength="160" rows="1">Tu termo</textarea></label><label>Tipografía<select id="font"><option value="Georgia">Serif</option><option value="Arial">Palo seco</option><option value="Impact, sans-serif">Ancha</option><option value="Brush Script MT, cursive">Cursiva</option><option value="monospace">Monoespaciada</option><option value="Trebuchet MS">Redondeada</option><option value="Palatino Linotype, serif">Clásica</option></select></label><label>Alineación<select id="align"><option value="center">Al centro</option><option value="left">A la izquierda</option><option value="right">A la derecha</option></select></label><label>Espacio entre letras<input type="number" id="letter" min="-10" max="60" step="1" value="0" required></label><label class="check"><input id="bold" type="checkbox" checked>Negrita</label><p class="span">Cada equipo dibuja el texto con sus propias tipografías. Si abrís el proyecto en otro, revisalo antes de grabar.</p></div>
+<div id="pictures" class="span fields" hidden><label class="span file">Logo o foto para grabar<input id="art" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/bmp,image/gif"></label><p id="fileName" class="span"></p></div>
+<label class="span" id="shapes" hidden>Figura<select id="shape"><option>Estrella</option><option>Corazón</option><option>Anillo</option><option>Marco</option><option>Rombo</option><option>Adorno</option><option>Círculo lleno</option><option>Rectángulo lleno</option></select></label>
+<div id="testTable" class="span fields" hidden><p class="span">Graba una cuadrícula para elegir valores: cada columna usa una potencia y cada franja una velocidad, con los números al lado. Hacela en un material igual al del termo.</p>
+<label>Potencia mínima (%)<input id="testPowerMin" type="number" min="1" max="100" step="1" value="20" required></label><label>Potencia máxima (%)<input id="testPowerMax" type="number" min="1" max="100" step="1" value="100" required></label>
+<label>Velocidad mínima<input id="testFeedMin" type="number" min="100" max="10000" step="1" value="400" required></label><label>Velocidad máxima<input id="testFeedMax" type="number" min="100" max="10000" step="1" value="1600" required></label>
+<label>Columnas de potencia<input id="testPowers" type="number" min="2" max="8" step="1" value="5" required></label><label>Franjas de velocidad<input id="testFeeds" type="number" min="1" max="8" step="1" value="4" required></label></div>
+<p class="span tip">Tip: en la vista <strong>Plano</strong> arrastrá la imagen para moverla y usá los tiradores blancos para agrandar, achicar o estirar.</p>
+</div></div>
+<div id="tabStyle" class="artTab" hidden>
+<h3>Tonos y contraste</h3><div class="fields">
+<div id="styleImage" class="span fields">
+<label class="span" id="toneBox">Cómo convertirla<select id="tone"><option value="bw">Blanco y negro: logos y dibujos</option><option value="dither">Puntos: fotos a una sola potencia</option><option value="gray">Grises: fotos con potencia variable</option></select></label>
+<label class="span" id="ditherBox">Tipo de puntos<select id="dither"><option value="floyd">Floyd-Steinberg, parejo</option><option value="atkinson">Atkinson, más contraste</option><option value="bayer">Ordenado, en trama</option></select></label>
+<label class="span" id="thresholdBox">Umbral (0 a 255)<input type="number" data-slider id="threshold" min="0" max="255" value="140" required></label><label class="check span"><input id="negative" type="checkbox">Negativo (grabar lo claro)</label><label>Brillo (-100 a 100)<input type="number" data-slider id="brightness" min="-100" max="100" step="1" value="0" required></label><label>Contraste (%)<input type="number" data-slider id="contrast" min="0" max="200" step="1" value="100" required></label>
+<label class="check span"><input id="trim" type="checkbox">Recortar bordes vacíos</label></div>
+<div id="solid" class="span fields"><label>Trazo<select id="fill"><option value="solid">Relleno</option><option value="outline">Solo el contorno</option></select></label><label id="strokeBox">Grosor (mm)<input id="stroke" type="number" min="0.2" max="5" step="0.1" value="0.6" required></label></div>
+</div></div>
+<div id="tabTransform" class="artTab" hidden>
+<h3>Estirar, rotar y recortar</h3><div class="fields">
+<div id="adjust" class="span fields" hidden>
+<label class="span">Ajuste en el marco<select id="artStretch"><option value="fit">Mantener proporción (ajustar adentro)</option><option value="fill">Estirar para llenar todo el marco</option><option value="cover">Cubrir el marco (recorta el sobrante)</option></select></label>
+<label>Ancho / estirar X (%)<input type="number" data-slider id="artScaleX" min="25" max="300" step="1" value="100" required></label>
+<label>Alto / estirar Y (%)<input type="number" data-slider id="artScaleY" min="25" max="300" step="1" value="100" required></label>
+<label>Zoom general (%)<input type="number" data-slider id="artZoom" min="25" max="300" step="1" value="100" required></label>
+<label>Rotación (°)<input type="number" data-slider id="rotation" min="-180" max="180" step="1" value="0" required></label>
+<label>Correr izq./der. (%)<input type="number" data-slider id="artOffsetX" min="-50" max="50" step="1" value="0" required></label>
+<label>Correr arriba/abajo (%)<input type="number" data-slider id="artOffsetY" min="-50" max="50" step="1" value="0" required></label>
+<label class="span">Inclinar horizontal (°)<input type="number" data-slider id="artSkewX" min="-45" max="45" step="1" value="0" required></label>
+<details class="span" id="cropBox"><summary>Recortar bordes manualmente (%)</summary><div class="fields">
+<label>Arriba (%)<input type="number" data-slider id="cropTop" min="0" max="45" step="1" value="0" required></label>
+<label>Abajo (%)<input type="number" data-slider id="cropBottom" min="0" max="45" step="1" value="0" required></label>
+<label>Izquierda (%)<input type="number" data-slider id="cropLeft" min="0" max="45" step="1" value="0" required></label>
+<label>Derecha (%)<input type="number" data-slider id="cropRight" min="0" max="45" step="1" value="0" required></label>
+</div></details>
+<div class="span row"><button id="turnLeft">Girar 90° izq.</button><button id="turnRight">Girar 90° der.</button></div>
+<div class="span row"><button id="artFill">Estirar al marco</button><button id="artReset">Restablecer ajustes</button></div>
+<label class="check span"><input id="flip" type="checkbox">Dar vuelta de arriba abajo</label></div>
+<p class="span tip" id="noTransformHint" hidden>Elegí una imagen o G-code en <strong>Contenido</strong> para habilitar estos ajustes.</p>
+</div></div>
+<div id="tabPosition" class="artTab" hidden>
+<h3 id="frameTitle">Tamaño y ubicación</h3>
+<form id="resizeFrame" class="fields" aria-labelledby="frameTitle" novalidate>
+<label for="frameWidth">Ancho central (mm)<input id="frameWidth" name="width" type="number" inputmode="decimal" min="0.01" step="0.01" required aria-invalid="false" aria-describedby="frameHint"></label>
+<button type="submit" class="primary">Aplicar ancho</button>
+<label class="span check" for="scaleHeight"><input id="scaleHeight" name="scaleHeight" type="checkbox">Ajustar también el alto en proporción</label>
+<p id="frameHint" class="span"></p><p id="frameError" class="span error" hidden></p>
+</form>
+<div class="fields">
+<label>Arco (°)<input id="arc" data-slider type="number" min="1" max="360" step="0.1" value="122" required></label><label>Alto del marco (mm)<input id="mark" data-slider type="number" min="1" max="450" step="0.1" value="38" required></label>
+<label>Desde la boca (mm)<input id="offset" data-slider type="number" min="0" max="450" step="0.1" value="64" required></label><label>Giro del diseño (°)<input id="shift" data-slider type="number" min="-180" max="180" step="0.1" value="0" required></label>
+<p class="span" id="edges"></p>
+<div class="span" id="lensProfile" hidden>
+<table><caption>Distancia a la lente en el marco (mm)</caption>
+<thead><tr><th scope="col">Punto</th><th scope="col">Desde la boca</th><th scope="col">Aumento</th><th scope="col">Distancia</th></tr></thead><tbody id="lensRows"></tbody></table>
+<p id="lensNote"></p><button type="button" id="moveToFlat">Pasar a la parte pareja</button>
+</div>
+<button id="center">Centrar en zona útil</button><button id="fitSafe">Ajustar al máximo libre</button>
+<button id="fillArea" class="span">Usar toda el área del termo</button>
+<label class="check"><input id="mirror" type="checkbox">Espejar</label><button id="placeDesign">Ubicar con un toque en el plano</button>
+<div id="methodBox" class="span fields"><label class="span">Cómo grabarlo<select id="method"><option value="rows">Por filas: rellena las figuras</option><option value="contour">Siguiendo las líneas: solo el borde</option><option value="center">Por el centro del trazo: letras y dibujos finos</option></select></label><p id="methodInfo" class="span"></p></div>
+</div></div>
+</section>
+<section id="rigSettings" hidden><h3>Rodillos de apoyo</h3><div class="fields"><p class="span">Reemplazá los ejemplos por las medidas de tu accesorio.</p>
+<label>Ø rodillo (mm)<input id="roller" type="number" min="5" max="80" step="0.1" value="24" required></label><label>Entre centros (mm)<input id="spacing" type="number" min="5" max="200" step="0.1" value="48" required></label>
+<label>Altura del eje (mm)<input id="axis" type="number" min="3" max="160" step="0.1" value="28" required></label><label>Largo útil (mm)<input id="length" type="number" min="30" max="400" step="0.1" value="240" required></label>
+</div><h3>Altura y separación</h3><div class="fields"><p class="span">Estas dos medidas hacen falta para grabar. Tomá la luz desde la mesa hasta la parte inferior de la viga, con los elevadores instalados.</p><label>Luz del pórtico (mm)<input id="clearance" type="number" min="10" max="450" step="0.1" placeholder="Sin medir"></label><label>Lente a pieza (mm)<input id="gap" type="number" min="0" max="100" step="0.1" placeholder="Sin medir"></label>
+<label>Giro inicial (°)<input id="start" type="number" min="-360" max="360" step="0.1" value="0" required></label><label>Elevadores (mm)<input id="riser" type="number" min="0" max="260" step="0.1" value="0" required></label>
+<label class="span">Ancho del cabezal (mm)<input id="head" type="number" min="10" max="200" step="0.5" value="60" required></label><p class="span">El ancho del cabezal es de ejemplo. Medilo si el termo tiene manija: define hasta dónde puede subir sin tocarlo. El dibujo supone la pieza centrada sobre los rodillos.</p>
+<p class="span" id="mount"></p></div></section>
+<section id="pathSettings" hidden><h3>Recorrido simulado</h3><div class="fields"><p class="span" id="pathInfo"></p>
+<label>Paso de fila (mm)<input id="pitch" type="number" min="0.05" max="5" step="0.01" value="0.2" required></label><label>Pasadas<input id="passes" type="number" min="1" max="10" value="1" required></label>
+<div class="span fields" id="rowOptions"><label class="check span"><input type="checkbox" id="oneWay">Marcar siempre en el mismo sentido</label><p class="span">Tarda cerca del doble, pero evita que el juego del rodillo corra una fila sí y otra no.</p>
+<label class="check span"><input type="checkbox" id="reverse">Comenzar de derecha a izquierda</label></div>
+<label class="span">Material<select id="material"><option>Acero recubierto</option><option>Acero sin recubrimiento</option><option>Madera</option><option>Vidrio o cerámica</option><option>Otro</option></select></label>
+<label>Potencia anotada (%)<input type="number" id="power" min="0" max="100" step="1" placeholder="Sin definir"></label>
+<label>Rodillo (rpm)<input id="rpm" type="number" min="1" max="150" step="0.1" value="30" required></label>
+<p class="span">El paso, las pasadas, el sentido y el material se usan también al grabar. La potencia y las rpm son solo para la simulación: la potencia real se elige en Grabar.</p>
+<p id="estimate" class="span"></p></div></section>
+<div id="stepNav"><button id="prevStep">Atrás</button><button id="nextStep" class="primary"></button></div>
+</div></section>
+</main>
+<footer><strong id="modeLabel">Solo simulación, sin control de la máquina</strong><span id="status" role="status"></span><span id="privacy">Las imágenes se procesan en este equipo.</span></footer>
+<div id="tour" role="dialog" aria-labelledby="tourTitle" aria-describedby="tourText" hidden><p id="tourCount"></p><h2 id="tourTitle" tabindex="-1"></h2><p id="tourText"></p><div class="row"><button id="tourSkip">Salir</button><button id="tourBack">Anterior</button><button id="tourNext" class="primary">Siguiente</button></div></div>
+</body></html>

@@ -1,0 +1,8 @@
+@echo off
+setlocal
+title Phecda 3D - Taller en red
+cd /d "%~dp0"
+set "NODO=%ProgramFiles%\nodejs\node.exe"
+if not exist "%NODO%" set "NODO=node.exe"
+"%NODO%" "%~dp0taller.mjs" --abrir
+pause
